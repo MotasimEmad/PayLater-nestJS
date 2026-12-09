@@ -166,19 +166,24 @@ E:\paylater-sdk\
 
 ---
 
-## Local try / publish notes
+## Install / develop
+
+**Consumers** install from npm:
+
+```bash
+npm install @motasimemad/paylater-sdk
+```
+
+Package page: https://www.npmjs.com/package/@motasimemad/paylater-sdk
+
+**Contributors** working in this repo:
 
 ```bash
 cd E:\paylater-sdk
 npm install
 npm test
 npm run build
-npm link   # then npm link @motasimemad/paylater-sdk in the consumer app
 ```
-
-Or `"@motasimemad/paylater-sdk": "file:../paylater-sdk"` in the consumer `package.json`.
-
-`package.json` `name` is `@motasimemad/paylater-sdk` (`publishConfig.access` is `public`). No git is initialized in this folder by design (local package first).
 
 ---
 

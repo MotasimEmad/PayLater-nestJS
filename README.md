@@ -1,10 +1,22 @@
+<p align="center">
+  <img src="https://paylaterapp.com/assets/logos/paylater-logo-color.webp" alt="PayLater" width="200" />
+</p>
+
 # @motasimemad/paylater-sdk
 
 TypeScript client for **PayLater Qatar** merchant APIs. Authenticate with OAuth client credentials, create hosted payment links, and poll payment status — without wiring HTTP and token caching yourself.
 
-> **Package name:** `@motasimemad/paylater-sdk` (v0.1.0). Scoped package with `publishConfig.access: public`. Official PayLater product docs: [https://docs.paylaterapp.com/](https://docs.paylaterapp.com/).
+[npm](https://www.npmjs.com/package/@motasimemad/paylater-sdk) · [Official PayLater docs](https://docs.paylaterapp.com/)
 
 Requires **Node.js 18+** (global `fetch`).
+
+---
+
+## Installation
+
+```bash
+npm install @motasimemad/paylater-sdk
+```
 
 ---
 
@@ -26,51 +38,6 @@ This SDK covers the merchant web-checkout path only. It does **not** include:
 - POS / request-to-pay flows
 - Magento, WooCommerce, or other platform plugins
 - Shopper login / logout APIs (unrelated to merchant OAuth)
-
----
-
-## Installation
-
-When published:
-
-```bash
-npm install @motasimemad/paylater-sdk
-```
-
-### Local development (`file:` dependency)
-
-In your app’s `package.json`:
-
-```json
-{
-  "dependencies": {
-    "@motasimemad/paylater-sdk": "file:../paylater-sdk"
-  }
-}
-```
-
-Then:
-
-```bash
-npm install
-```
-
-### Local development (`npm link`)
-
-From the SDK folder:
-
-```bash
-cd E:\paylater-sdk
-npm install
-npm run build
-npm link
-```
-
-In your app:
-
-```bash
-npm link @motasimemad/paylater-sdk
-```
 
 ---
 
@@ -317,18 +284,9 @@ try {
 
 ---
 
-## Scripts
-
-```bash
-npm test          # Jest
-npm run build     # Emits dist/ (main / types / exports)
-npm run clean     # Removes dist/
-```
-
----
-
 ## Official documentation
 
+- [npm package](https://www.npmjs.com/package/@motasimemad/paylater-sdk)
 - [PayLater docs home](https://docs.paylaterapp.com/)
 - [Authentication](https://docs.paylaterapp.com/authentication.html)
 - [Generate Payment Link](https://docs.paylaterapp.com/generate-payment-link.html)

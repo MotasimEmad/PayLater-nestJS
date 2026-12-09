@@ -1,6 +1,6 @@
 {
   "name": "@motasimemad/paylater-sdk",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "TypeScript SDK for PayLater Qatar merchant APIs (OAuth, payment links, payment status).",
   "license": "UNLICENSED",
   "author": "PayLater integrations",
@@ -23,7 +23,8 @@
   "files": [
     "dist",
     "README.md",
-    "docs"
+    "docs",
+    "assets"
   ],
   "engines": {
     "node": ">=18"
@@ -31,8 +32,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
-    "test": "jest",
-    "test:watch": "jest --watch",
+    "test": "node --max-old-space-size=4096 node_modules/jest/bin/jest.js --runInBand",
+    "test:watch": "node --max-old-space-size=4096 node_modules/jest/bin/jest.js --watch --runInBand",
     "prepublishOnly": "npm run clean && npm run build && npm test"
   },
   "devDependencies": {
