@@ -284,6 +284,12 @@ try {
 
 ---
 
+## License
+
+MIT © Motasim Emad — see [LICENSE](./LICENSE).
+
+---
+
 ## Official documentation
 
 - [npm package](https://www.npmjs.com/package/@motasimemad/paylater-sdk)
