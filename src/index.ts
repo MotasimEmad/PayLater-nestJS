@@ -34,4 +34,9 @@ export type {
   PayLaterCreateCheckoutResponse,
   PayLaterStatusResponse,
   PaymentStatusResult,
+  RefundPaymentInput,
+  RefundPaymentResult,
+  RefundType,
+  PayLaterRefundRequest,
+  PayLaterRefundResponse,
 } from './types/payments';
