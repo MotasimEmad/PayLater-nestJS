@@ -1,8 +1,8 @@
 {
   "name": "@motasimemad/paylater-sdk",
-  "version": "0.1.2",
-  "description": "TypeScript SDK for PayLater Qatar merchant APIs (OAuth, payment links, payment status).",
-  "license": "UNLICENSED",
+  "version": "0.2.0",
+  "description": "TypeScript SDK for PayLater Qatar merchant APIs (OAuth, payment links, payment status, refunds).",
+  "license": "MIT",
   "author": "PayLater integrations",
   "keywords": [
     "paylater",
@@ -23,6 +23,7 @@
   "files": [
     "dist",
     "README.md",
+    "LICENSE",
     "docs",
     "assets"
   ],

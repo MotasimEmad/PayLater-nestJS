@@ -6,15 +6,19 @@ import type {
   CreatePaymentLinkInput,
   CreatePaymentLinkResult,
   PaymentStatusResult,
+  RefundPaymentInput,
+  RefundPaymentResult,
+  RefundType,
 } from '../types/payments';
 import type { PayLaterApiRepository } from './paylater-api.repository';
 import {
   validateCreatePaymentLinkInput,
   validateOrderId,
+  validateRefundPaymentInput,
 } from './validation';
 
 /**
- * Business rules for payment link + status.
+ * Business rules for payment link + status + refund.
  * Depends on TokenService + PayLaterApiRepository (DI-friendly).
  */
 export class PaymentService {
@@ -92,6 +96,35 @@ export class PaymentService {
         ...(raw.merchantReference !== undefined
           ? { merchantReference: raw.merchantReference }
           : {}),
+      },
+    };
+  }
+
+  /**
+   * Full refund when `amount` is omitted; partial when `amount` is a string.
+   * Official: POST …/v2/web-checkout/refund with { order_id } or { order_id, amount }.
+   */
+  async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentResult> {
+    validateRefundPaymentInput(input);
+
+    const orderId = input.orderId.trim();
+    const amountRaw = input.amount?.trim();
+    const refundType: RefundType = amountRaw ? 'partial' : 'full';
+
+    const token = await this.tokens.getAccessToken();
+    const raw = await this.api.refundWebCheckout(token.accessToken, {
+      order_id: orderId,
+      ...(refundType === 'partial' ? { amount: amountRaw } : {}),
+    });
+
+    return {
+      orderId,
+      refundType,
+      ...(refundType === 'partial' ? { amount: amountRaw } : {}),
+      message: raw.message,
+      raw: {
+        ...(raw.message !== undefined ? { message: raw.message } : {}),
+        ...(raw.error !== undefined ? { error: raw.error } : {}),
       },
     };
   }

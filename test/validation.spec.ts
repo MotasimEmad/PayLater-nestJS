@@ -31,4 +31,20 @@ describe('config validation', () => {
       code: 'VALIDATION',
     });
   });
+
+  it('requires orderId for refund', async () => {
+    const { fetchImpl } = createMockFetch([]);
+    const client = new PayLaterClient(baseClientConfig(fetchImpl));
+    await expect(client.refundPayment({ orderId: '' })).rejects.toMatchObject({
+      code: 'VALIDATION',
+    });
+  });
+
+  it('rejects empty partial refund amount string', async () => {
+    const { fetchImpl } = createMockFetch([]);
+    const client = new PayLaterClient(baseClientConfig(fetchImpl));
+    await expect(
+      client.refundPayment({ orderId: 'O-1', amount: '   ' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' });
+  });
 });
