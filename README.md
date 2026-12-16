@@ -4,7 +4,7 @@
 
 # @motasimemad/paylater-sdk
 
-TypeScript client for **PayLater Qatar** merchant APIs. Authenticate with OAuth client credentials, create hosted payment links, and poll payment status — without wiring HTTP and token caching yourself.
+TypeScript client for **PayLater Qatar** merchant APIs. Authenticate with OAuth client credentials, create hosted payment links, poll payment status, and request full or partial refunds — without wiring HTTP and token caching yourself.
 
 [npm](https://www.npmjs.com/package/@motasimemad/paylater-sdk) · [Official PayLater docs](https://docs.paylaterapp.com/)
 
@@ -25,7 +25,8 @@ npm install @motasimemad/paylater-sdk
 - **Merchant OAuth** (`client_credentials`) with in-memory token cache and refresh-before-expiry
 - **Create payment link** — hosted web-checkout URL for the shopper
 - **Get payment status** — poll by your merchant `orderId`
-- Typed inputs/results, validation for amount / expiry / order id
+- **Refunds** — full or partial via the same official refund endpoint
+- Typed inputs/results, validation for amount / expiry / order id / refund amount string
 - `PayLaterError` with stable codes for auth, HTTP, timeout, and validation failures
 - Usable standalone or via DI (e.g. NestJS providers)
 
@@ -34,7 +35,6 @@ npm install @motasimemad/paylater-sdk
 This SDK covers the merchant web-checkout path only. It does **not** include:
 
 - Webhooks / signed event delivery (poll `getPaymentStatus` instead)
-- Refunds
 - POS / request-to-pay flows
 - Magento, WooCommerce, or other platform plugins
 - Shopper login / logout APIs (unrelated to merchant OAuth)
@@ -58,7 +58,7 @@ const client = new PayLaterClient({
 });
 
 async function checkout() {
-  // authenticate() is optional — createPaymentLink / getPaymentStatus
+  // authenticate() is optional — createPaymentLink / getPaymentStatus / refundPayment
   // obtain and cache a token automatically when needed.
   const link = await client.createPaymentLink({
     amount: 350, // QAR; allowed range 300–25000
@@ -74,6 +74,10 @@ async function checkout() {
   if (status.status === PaymentStatusCode.Success) {
     // fulfill order
   }
+
+  // After payment success — wait ≥10 minutes (docs). Omit amount = full refund.
+  // const full = await client.refundPayment({ orderId: 'O-3445' });
+  // const partial = await client.refundPayment({ orderId: 'O-3445', amount: '120.00' });
 }
 
 checkout().catch((err) => {
@@ -132,7 +136,7 @@ PayLater merchant APIs require a **bearer access token**. This SDK uses the OAut
 
 ### Why a token is needed
 
-`createPaymentLink` and `getPaymentStatus` call PayLater’s merchant-portal endpoints. Those endpoints expect `Authorization: Bearer <access_token>`. The SDK obtains that token for you and attaches it to each request.
+`createPaymentLink`, `getPaymentStatus`, and `refundPayment` call PayLater’s merchant-portal endpoints. Those endpoints expect `Authorization: Bearer <access_token>`. The SDK obtains that token for you and attaches it to each request.
 
 ### How caching works
 
@@ -144,7 +148,7 @@ PayLater merchant APIs require a **bearer access token**. This SDK uses the OAut
 
 ### `authenticate()` is optional
 
-`createPaymentLink` and `getPaymentStatus` call `getAccessToken()` internally, so they **auto-authenticate** when no usable cached token exists. Use `authenticate()` when you want an explicit health check or sanitized metadata (`expiresAt`, `cached`, etc.) without receiving the raw token string.
+`createPaymentLink`, `getPaymentStatus`, and `refundPayment` call `getAccessToken()` internally, so they **auto-authenticate** when no usable cached token exists. Use `authenticate()` when you want an explicit health check or sanitized metadata (`expiresAt`, `cached`, etc.) without receiving the raw token string.
 
 `authenticate()` never returns the access token — only sanitized metadata.
 
@@ -167,6 +171,7 @@ Official reference: [Authentication](https://docs.paylaterapp.com/authentication
 | `getAccessToken()` | Returns the bearer token string (advanced use). **Never log it.** Prefer letting payment methods attach it automatically. |
 | `createPaymentLink(input)` | Creates a hosted checkout link (`POST .../v2/web-checkout`). Auto-auths if needed. |
 | `getPaymentStatus(orderId)` | Polls status by merchant order id (`GET .../v2/web-checkout/status?order_id=`). Auto-auths if needed. |
+| `refundPayment(input)` | Full or partial refund (`POST .../v2/web-checkout/refund`). Omit `amount` for full; pass `amount` string for partial. Auto-auths if needed. |
 | `clearTokenCache()` | Clears the in-memory OAuth token. |
 
 ### `createPaymentLink` input
@@ -193,6 +198,27 @@ Official reference: [Authentication](https://docs.paylaterapp.com/authentication
 | `Failed` | `3` | Failed |
 
 Redirect alone is not proof of payment — always confirm with `getPaymentStatus`.
+
+### `refundPayment` input
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `orderId` | yes | Your merchant order reference (maps to PayLater `order_id`) |
+| `amount` | no | Omit for **full** refund. For **partial**, a decimal **string** less than the order total (docs example: `"120.00"`) |
+
+**Result:** `{ orderId, refundType: 'full' \| 'partial', amount?, message?, raw }`.
+
+Official docs: [Full Refund](https://docs.paylaterapp.com/full-refund.html) · [Partial Refund](https://docs.paylaterapp.com/partial-refund.html).
+
+UAT caveats: refunds are accepted from **10 minutes** after the transaction through **29 days**. A `200` means the refund **request was accepted** (message only) — docs do not define a separate refunded payment status or refund webhook.
+
+```ts
+// Full
+await client.refundPayment({ orderId: 'O-3445' });
+
+// Partial
+await client.refundPayment({ orderId: 'O-3445', amount: '120.00' });
+```
 
 ---
 
@@ -241,6 +267,12 @@ export class CheckoutService {
   check(orderId: string) {
     return this.paylater.getPaymentStatus(orderId);
   }
+
+  refund(orderId: string, amount?: string) {
+    return this.paylater.refundPayment(
+      amount ? { orderId, amount } : { orderId },
+    );
+  }
 }
 ```
 
@@ -284,15 +316,9 @@ try {
 
 ---
 
-## Publishing releases (CI)
+## License
 
-Pushes to `master` run GitHub Actions (`.github/workflows/publish.yml`): install, test, build, then `npm publish --access public` when `package.json` has a **new** version.
-
-1. On [npmjs.com](https://www.npmjs.com/) → Access Tokens → generate an **Automation** token (publish-only).
-2. In the GitHub repo → Settings → Secrets and variables → Actions → New repository secret named `NPM_TOKEN` → paste the token.
-3. Bump `version` in `package.json` (and lockfile if needed), then push to `master`.
-
-Re-pushes without a version bump skip publish (version already on npm). CI does **not** invent versions — bump before you expect a new release.
+MIT © Motasim Emad — see [LICENSE](./LICENSE).
 
 ---
 
@@ -303,4 +329,7 @@ Re-pushes without a version bump skip publish (version already on npm). CI does 
 - [Authentication](https://docs.paylaterapp.com/authentication.html)
 - [Generate Payment Link](https://docs.paylaterapp.com/generate-payment-link.html)
 - [Check Payment Status](https://docs.paylaterapp.com/check-payment-status.html)
+- [Full Refund](https://docs.paylaterapp.com/full-refund.html)
+- [Partial Refund](https://docs.paylaterapp.com/partial-refund.html)
+- [Error handling](https://docs.paylaterapp.com/errors.html)
 - [Test environment](https://docs.paylaterapp.com/test-environment.html)
