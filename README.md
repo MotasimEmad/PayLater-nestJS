@@ -284,6 +284,18 @@ try {
 
 ---
 
+## Publishing releases (CI)
+
+Pushes to `master` run GitHub Actions (`.github/workflows/publish.yml`): install, test, build, then `npm publish --access public` when `package.json` has a **new** version.
+
+1. On [npmjs.com](https://www.npmjs.com/) → Access Tokens → generate an **Automation** token (publish-only).
+2. In the GitHub repo → Settings → Secrets and variables → Actions → New repository secret named `NPM_TOKEN` → paste the token.
+3. Bump `version` in `package.json` (and lockfile if needed), then push to `master`.
+
+Re-pushes without a version bump skip publish (version already on npm). CI does **not** invent versions — bump before you expect a new release.
+
+---
+
 ## Official documentation
 
 - [npm package](https://www.npmjs.com/package/@motasimemad/paylater-sdk)
