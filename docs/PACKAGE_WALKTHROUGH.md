@@ -1,20 +1,21 @@
 # @motasimemad/paylater-sdk — Package Walkthrough
 
-Learning-quality guide to the TypeScript library at `E:\paylater-sdk`. This is a **pure Node/TypeScript package**, not a Nest app. Merchants install it and call a small API instead of re-implementing OAuth, payment-link, and status.
+Learning-quality guide to the TypeScript library at `E:\paylater-sdk`. This is a **pure Node/TypeScript package**, not a Nest app. Merchants install it and call a small API instead of re-implementing OAuth, payment-link, status, and refunds.
 
 Official API reference: [https://docs.paylaterapp.com/](https://docs.paylaterapp.com/)
 
 ---
 
-## What v1 covers
+## What this package covers
 
 | Capability | Official endpoint |
 | --- | --- |
 | Authenticate | `POST /auth/realms/api/protocol/openid-connect/token` |
 | Create payment link | `POST /api/paylater/merchant-portal/v2/web-checkout` |
 | Check payment status | `GET /api/paylater/merchant-portal/v2/web-checkout/status?order_id=` |
+| Full / partial refund | `POST /api/paylater/merchant-portal/v2/web-checkout/refund` |
 
-**Not in v1:** webhooks, refunds, POS request-to-pay, Magento/Woo plugins.
+**Not included:** webhooks, POS request-to-pay, Magento/Woo plugins.
 
 Default `baseUrl` is UAT: `https://connect.uat.paylaterapp.com`. Production (`https://connect.paylaterapp.com`) is used only when the caller passes it.
 
@@ -87,6 +88,17 @@ GETs status by merchant `order_id`. Status codes:
 | `3` | Failed |
 
 Exported helper: `PaymentStatusCode`.
+
+### `refundPayment(input)`
+
+POSTs documented snake_case fields to the shared refund endpoint:
+
+- Full: `{ order_id }` (omit `amount` on the SDK input)
+- Partial: `{ order_id, amount }` where `amount` is a **string** (e.g. `"120.00"`)
+
+Returns `{ orderId, refundType, amount?, message?, raw }`.
+
+Docs window: not sooner than **10 minutes** after the transaction, not later than **29 days**. A `200` means the request was **accepted** — there is no documented refunded payment status.
 
 ### `clearTokenCache()`
 

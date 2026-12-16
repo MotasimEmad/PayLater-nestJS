@@ -155,4 +155,92 @@ describe('PayLaterClient payments', () => {
       paylaterError: 'Order ID must be unique',
     });
   });
+
+  it('requests a full refund with order_id only', async () => {
+    const { fetchImpl, calls } = createMockFetch([
+      { body: TOKEN_OK },
+      {
+        body: {
+          message: 'Refund request accepted for reference Id: O-3445',
+        },
+      },
+    ]);
+    const client = new PayLaterClient(baseClientConfig(fetchImpl));
+
+    const result = await client.refundPayment({ orderId: 'O-3445' });
+
+    expect(result.refundType).toBe('full');
+    expect(result.amount).toBeUndefined();
+    expect(result.message).toContain('Refund request accepted');
+    expect(result.orderId).toBe('O-3445');
+
+    expect(calls[1].url).toBe(
+      'https://connect.uat.paylaterapp.com/api/paylater/merchant-portal/v2/web-checkout/refund',
+    );
+    expect(calls[1].method).toBe('POST');
+    expect(calls[1].headers?.authorization).toBe('Bearer test-access-token');
+    expect(JSON.parse(String(calls[1].body))).toEqual({ order_id: 'O-3445' });
+  });
+
+  it('requests a partial refund with order_id and amount string', async () => {
+    const { fetchImpl, calls } = createMockFetch([
+      { body: TOKEN_OK },
+      {
+        body: {
+          message: 'Partial Refund request accepted for reference Id: O-3445',
+        },
+      },
+    ]);
+    const client = new PayLaterClient(baseClientConfig(fetchImpl));
+
+    const result = await client.refundPayment({
+      orderId: 'O-3445',
+      amount: '120.00',
+    });
+
+    expect(result.refundType).toBe('partial');
+    expect(result.amount).toBe('120.00');
+    expect(JSON.parse(String(calls[1].body))).toEqual({
+      order_id: 'O-3445',
+      amount: '120.00',
+    });
+  });
+
+  it('rejects invalid partial refund amount before calling PayLater', async () => {
+    const { fetchImpl, calls } = createMockFetch([]);
+    const client = new PayLaterClient(baseClientConfig(fetchImpl));
+
+    await expect(
+      client.refundPayment({ orderId: 'O-3445', amount: 'abc' }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      message: expect.stringContaining('decimal string'),
+    });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('maps documented refund errors from PayLater', async () => {
+    const { fetchImpl } = createMockFetch([
+      { body: TOKEN_OK },
+      {
+        status: 400,
+        body: {
+          error: 'Refund Error',
+          message:
+            'Transaction happened less than 10 minutes ago. Please try again later.',
+        },
+      },
+    ]);
+    const client = new PayLaterClient(baseClientConfig(fetchImpl));
+
+    await expect(
+      client.refundPayment({ orderId: 'O-3445' }),
+    ).rejects.toMatchObject({
+      code: 'HTTP',
+      statusCode: 400,
+      paylaterError: 'Refund Error',
+      message: expect.stringContaining('10 minutes'),
+      detail: expect.stringContaining('10 minutes'),
+    });
+  });
 });

@@ -58,3 +58,38 @@ export interface PaymentStatusResult {
   /** Full sanitized payload from PayLater. */
   raw: PayLaterStatusResponse;
 }
+
+/** CamelCase input for refundPayment (mapped to official snake_case). */
+export interface RefundPaymentInput {
+  orderId: string;
+  /**
+   * Omit for a full refund.
+   * For partial, pass a decimal string less than the order total (docs: `"120.00"`).
+   */
+  amount?: string;
+}
+
+/** Official refund request body (documented field names). */
+export interface PayLaterRefundRequest {
+  order_id: string;
+  amount?: string;
+}
+
+/** Official refund response (200 = request accepted). */
+export interface PayLaterRefundResponse {
+  message?: string;
+  error?: string;
+}
+
+export type RefundType = 'full' | 'partial';
+
+export interface RefundPaymentResult {
+  orderId: string;
+  refundType: RefundType;
+  /** Present for partial refunds (echo of input amount string). */
+  amount?: string;
+  /** PayLater acceptance message when present. */
+  message?: string;
+  /** Sanitized upstream payload. */
+  raw: PayLaterRefundResponse;
+}

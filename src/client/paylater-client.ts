@@ -13,10 +13,12 @@ import type {
   CreatePaymentLinkInput,
   CreatePaymentLinkResult,
   PaymentStatusResult,
+  RefundPaymentInput,
+  RefundPaymentResult,
 } from '../types/payments';
 
 /**
- * Public facade for PayLater merchant APIs (v1: auth, payment link, status).
+ * Public facade for PayLater merchant APIs (auth, payment link, status, refund).
  *
  * Usable standalone or via DI (Nest providers, manual factories, etc.).
  * Webhooks are intentionally not included in this version.
@@ -70,6 +72,15 @@ export class PayLaterClient {
   /** Poll payment status by merchant order_id. */
   getPaymentStatus(orderId: string): Promise<PaymentStatusResult> {
     return this.payments.getPaymentStatus(orderId);
+  }
+
+  /**
+   * Request a full or partial refund by merchant order_id.
+   * Omit `amount` for full; pass `amount` as a string (e.g. `"120.00"`) for partial.
+   * Official: POST …/v2/web-checkout/refund. Auto-auths if needed.
+   */
+  refundPayment(input: RefundPaymentInput): Promise<RefundPaymentResult> {
+    return this.payments.refundPayment(input);
   }
 
   /** Clears the in-memory OAuth token cache. */

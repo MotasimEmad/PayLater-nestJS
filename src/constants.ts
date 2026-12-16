@@ -13,6 +13,10 @@ export const WEB_CHECKOUT_PATH =
 export const WEB_CHECKOUT_STATUS_PATH =
   '/api/paylater/merchant-portal/v2/web-checkout/status';
 
+/** Official full + partial refund path (same endpoint; amount toggles partial). */
+export const WEB_CHECKOUT_REFUND_PATH =
+  '/api/paylater/merchant-portal/v2/web-checkout/refund';
+
 /** Docs: amount accepted range 300–25,000 QAR. */
 export const AMOUNT_MIN = 300;
 export const AMOUNT_MAX = 25_000;

@@ -5,7 +5,13 @@ import {
   EXPIRY_MINUTES_MIN,
 } from '../constants';
 import { PayLaterError } from '../errors/paylater-error';
-import type { CreatePaymentLinkInput } from '../types/payments';
+import type {
+  CreatePaymentLinkInput,
+  RefundPaymentInput,
+} from '../types/payments';
+
+/** Docs partial-refund examples use decimal strings such as "120.00". */
+const REFUND_AMOUNT_STRING = /^\d+(\.\d{1,2})?$/;
 
 export function validateCreatePaymentLinkInput(
   input: CreatePaymentLinkInput,
@@ -75,10 +81,52 @@ export function validateCreatePaymentLinkInput(
 }
 
 export function validateOrderId(orderId: string): void {
-  if (!orderId || typeof orderId !== 'string') {
+  if (!orderId || typeof orderId !== 'string' || !orderId.trim()) {
     throw new PayLaterError({
       code: 'VALIDATION',
       message: 'orderId is required',
+    });
+  }
+}
+
+/**
+ * Full refund: orderId only.
+ * Partial: orderId + amount string (positive, docs shape e.g. "120.00").
+ */
+export function validateRefundPaymentInput(input: RefundPaymentInput): void {
+  validateOrderId(input.orderId);
+
+  if (input.amount === undefined) {
+    return;
+  }
+
+  if (typeof input.amount !== 'string') {
+    throw new PayLaterError({
+      code: 'VALIDATION',
+      message: 'amount must be a string for partial refunds (e.g. "120.00")',
+    });
+  }
+
+  const trimmed = input.amount.trim();
+  if (!trimmed) {
+    throw new PayLaterError({
+      code: 'VALIDATION',
+      message: 'amount must be a non-empty string for partial refunds',
+    });
+  }
+
+  if (!REFUND_AMOUNT_STRING.test(trimmed)) {
+    throw new PayLaterError({
+      code: 'VALIDATION',
+      message: 'amount must be a decimal string such as "120.00"',
+    });
+  }
+
+  const numeric = Number(trimmed);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    throw new PayLaterError({
+      code: 'VALIDATION',
+      message: 'amount must be a positive number string',
     });
   }
 }
